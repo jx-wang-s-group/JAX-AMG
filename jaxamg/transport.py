@@ -34,6 +34,8 @@ _next_plan_id = 1
 # One duplicated communicator per caller communicator, so the transport's
 # messages never match AmgX's or the caller's.
 _comm_keyval: int | None = None
+# Each transport communicator's tag parity for its next sparse exchange.
+_parity_keyval: int | None = None
 # MPI counts are C ints: one message carries at most this many bytes.
 _MAX_MESSAGE_BYTES = 2**31 - 1
 
@@ -188,11 +190,18 @@ def sparse_exchange(
     """Send ``outgoing[p]`` to each peer ``p`` and return what every rank sent
     here, keyed by source, discovering the sources without any size-P data:
     synchronous sends, probing, and a nonblocking barrier entered once this
-    rank's sends are matched (Hoefler, Siebert and Lumsdaine's NBX)."""
+    rank's sends are matched (Hoefler, Siebert and Lumsdaine's NBX).
+    Collective: every rank calls it in the same order."""
+    global _parity_keyval
     from mpi4py import MPI
 
     tcomm = transport_comm(comm)
-    tag = 7202
+    # Peers still probing the previous exchange (never older) use the other tag.
+    if _parity_keyval is None:
+        _parity_keyval = MPI.Comm.Create_keyval()
+    parity = tcomm.Get_attr(_parity_keyval) or 0
+    tcomm.Set_attr(_parity_keyval, 1 - parity)
+    tag = 7202 + parity
     dtype = np.dtype(dtype)
     mpi_type = MPI._typedict[dtype.char]
     buffers = {

@@ -144,6 +144,7 @@ def mpi_context():
     jaxamg.finalize()
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 @pytest.mark.parametrize("communicator", ["MPI", "MPI_DIRECT"])
 def test_mpi_communicator_selection(mpi_context, communicator):
@@ -180,6 +181,7 @@ def test_mpi_communicator_selection(mpi_context, communicator):
             )
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_poisson(mpi_context):
     comm, rank, nranks = mpi_context
@@ -219,6 +221,7 @@ def test_mpi_poisson(mpi_context):
         np.testing.assert_allclose(A_global @ x, b_global, atol=1e-5)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 @pytest.mark.parametrize("enable_x64", [False, True])
 def test_mpi_autodiff_jit(mpi_context, enable_x64):
@@ -372,6 +375,7 @@ def test_mpi_allgatherv(mpi_context):
     np.testing.assert_array_equal(gathered_jit, expected_global)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_transpose(mpi_context):
     """Test distributed transpose on a non-symmetric matri."""
@@ -458,6 +462,7 @@ def test_mpi_transpose(mpi_context):
     np.testing.assert_allclose(data_T_jit, data_T)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_transpose_nonsymmetric_nnz(mpi_context):
     """Distributed transpose of a structurally nonsymmetric matrix whose row
@@ -531,6 +536,7 @@ def test_mpi_transpose_nonsymmetric_nnz(mpi_context):
     assert grew > 0, "test matrix should give unequal local nnz across transpose"
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_autodiff_nonsymmetric(mpi_context):
     """End-to-end distributed reverse-mode AD through a structurally nonsymmetric
@@ -601,6 +607,7 @@ def test_mpi_autodiff_nonsymmetric(mpi_context):
         jax.config.update("jax_enable_x64", False)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_cache_decisions_agree(mpi_context):
     """The native cache takes the same branch on every rank. With ``(1, 0)``
@@ -656,6 +663,7 @@ def test_mpi_cache_decisions_agree(mpi_context):
         jax.config.update("jax_enable_x64", False)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_diverged_caches_are_refused_on_every_rank(mpi_context):
     """A cache cleared on one rank only (so one rank misses where the others
@@ -686,6 +694,7 @@ def test_mpi_diverged_caches_are_refused_on_every_rank(mpi_context):
     assert np.all(np.isfinite(np.asarray(x)))
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_mixed_derivative_activity(mpi_context):
     """A parameter entering ``A`` on rank 0 and ``b`` on the other ranks: every
@@ -843,6 +852,7 @@ def test_partition_operator(mpi_context):
     jax.config.update("jax_enable_x64", False)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=3)
 def test_mpi_subcommunicator(mpi_context):
     """The differentiable solve must run its backward collectives on the user's
@@ -896,6 +906,7 @@ def test_mpi_subcommunicator(mpi_context):
         jax.config.update("jax_enable_x64", False)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=3)
 def test_mpi_multiple_communicators(mpi_context):
     """A process may perform AmgX solves on more than one communicator in the
@@ -938,6 +949,7 @@ def test_mpi_multiple_communicators(mpi_context):
             sub.Free()
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 @pytest.mark.parametrize("grid_size", [16, 17])
 def test_mpi_amg_preconditioner(mpi_context, grid_size):
@@ -977,6 +989,7 @@ def test_mpi_amg_preconditioner(mpi_context, grid_size):
         np.testing.assert_allclose(A_global @ x, b_global, atol=1e-4)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_repeated_solve_warm_cache(mpi_context):
     """Repeated distributed solves of the same sparsity pattern reuse the cached
@@ -1047,6 +1060,7 @@ def test_mpi_repeated_solve_warm_cache(mpi_context):
         np.testing.assert_allclose(x_scaled, 0.5 * solutions[0], atol=1e-4)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_residual_history(mpi_context):
     """The residual history is the global convergence curve on every rank."""
@@ -1084,6 +1098,7 @@ def test_mpi_residual_history(mpi_context):
         np.testing.assert_array_equal(other, all_hist[0])
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_initial_guess(mpi_context):
     """Warm-starting from a previous solution cuts iterations in MPI mode."""
@@ -1144,6 +1159,7 @@ def _partition_block_aligned(A_sp, b_global, rank, nranks, block_dim):
     return A_local, b_local, row_start, row_end
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_block_solve(mpi_context):
     """Distributed block solve (block_dim=2) of a coupled kron system."""
@@ -1180,6 +1196,7 @@ def test_mpi_block_solve(mpi_context):
         np.testing.assert_allclose(np.asarray(x), x_ref, rtol=1e-4, atol=1e-6)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_block_gradients(mpi_context):
     """Distributed block VJP (incl. distributed transpose) vs scipy adjoint."""
@@ -1236,6 +1253,7 @@ def test_mpi_block_gradients(mpi_context):
     )
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_nullspace(mpi_context):
     """Singular nonsymmetric matrix (volume-normalized finite-volume Poisson on
@@ -1330,6 +1348,7 @@ def _disconnected_system(normalize):
     return A, labels, V
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 @pytest.mark.parametrize("reduction", ["all-reduce", "caller"])
 def test_mpi_labels(mpi_context, reduction):
@@ -1448,6 +1467,7 @@ def _variable_coefficient_operator(grid, seed=0):
     return op, dense
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_operator_float64_precision(mpi_context):
     """A float64 MPI solve through a rank-local operator is as accurate as the
@@ -1485,6 +1505,7 @@ def test_mpi_operator_float64_precision(mpi_context):
         jax.config.update("jax_enable_x64", False)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_implicit_derivatives_all_orders(mpi_context):
     """Pure MPI on the implicit core: forward, reverse and second-order
@@ -1567,6 +1588,7 @@ def test_mpi_implicit_derivatives_all_orders(mpi_context):
         jax.config.update("jax_enable_x64", False)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_singular_solve_forward_mode(mpi_context):
     """Forward mode (and its composition with reverse) through a singular MPI
@@ -1627,6 +1649,7 @@ def test_mpi_singular_solve_forward_mode(mpi_context):
         jax.config.update("jax_enable_x64", False)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_basis_aliasing_differs_across_ranks(mpi_context):
     """Rank 0 passes one array as both null spaces, the others a copy: the
@@ -1659,6 +1682,7 @@ def test_mpi_basis_aliasing_differs_across_ranks(mpi_context):
     np.testing.assert_allclose(np.asarray(y), np.asarray(x), rtol=1e-3, atol=1e-5)
 
 
+@pytest.mark.gpu
 @pytest.mark.mpi(min_size=2)
 def test_mpi_halo_operator(mpi_context):
     """A halo-form operator fn(x_local, x_ghost), materialized per rank over
